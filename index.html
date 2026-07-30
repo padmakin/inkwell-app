@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Inkwell — Novel Writing Studio</title>
+<meta name="description" content="An offline-first writing studio for planning, drafting, and finishing your novel.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1f2b">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<style>
+:root{
+  --ink:#1b1f2b;
+  --ink-2:#242939;
+  --ink-3:#2e3346;
+  --paper:#f7f3e8;
+  --paper-dim:#efe8d8;
+  --paper-line:#ded3b8;
+  --burgundy:#7a2e2e;
+  --burgundy-light:#9a4444;
+  --gold:#b8934a;
+  --gold-light:#d4b678;
+  --text-on-ink:#e8e6df;
+  --text-muted-on-ink:#9aa0b4;
+  --text-on-paper:#2a2620;
+  --text-muted-on-paper:#766e5d;
+  --success:#4f6f52;
+  --danger:#a3453f;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --radius: 10px;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:var(--sans);
+  color:var(--text-on-paper);
+  background:var(--ink);
+  overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer;}
+input,textarea,select{font-family:inherit;}
+::selection{background:var(--gold-light);color:var(--ink);}
+
+#app{
+  display:flex;
+  height:100vh;
+  height:100dvh;
+}
+
+/* ---------- Sidebar ---------- */
+#sidebar{
+  width:224px;
+  flex:0 0 224px;
+  background:var(--ink);
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+  color:var(--text-on-ink);
+  display:flex;
+  flex-direction:column;
+  padding:22px 0 16px;
+  position:relative;
+  z-index:5;
+  box-shadow: 2px 0 18px rgba(0,0,0,0.35);
+}
+.brand{
+  padding:0 20px 20px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  margin-bottom:10px;
+}
+.brand-mark{
+  display:flex;align-items:center;gap:10px;
+}
+.brand-quill{
+  width:22px;height:22px;flex:0 0 22px;
+  color:var(--gold);
+}
+.brand h1{
+  font-family:var(--serif);
+  font-size:19px;
+  font-weight:700;
+  letter-spacing:0.02em;
+  margin:0;
+  color:var(--text-on-ink);
+}
+.brand-sub{
+  font-size:10.5px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--text-muted-on-ink);
+  margin:4px 0 0 32px;
+}
+nav.tabs{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  padding:10px 0;
+  flex:1;
+  overflow-y:auto;
+}
+.tab-btn{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:transparent;
+  border:none;
+  color:var(--text-muted-on-ink);
+  padding:11px 20px 11px 24px;
+  text-align:left;
+  font-size:14px;
+  letter-spacing:0.01em;
+  transition:color .15s ease, background .15s ease;
+}
+.tab-btn svg{width:16px;height:16px;flex:0 0 16px;opacity:0.85;}
+.tab-btn:hover{color:var(--text-on-ink);background:rgba(255,255,255,0.04);}
+.tab-btn.active{color:#fff;background:rgba(184,147,74,0.12);}
+.tab-btn.active::before{
+  content:"";
+  position:absolute;
+  left:0;top:8px;bottom:8px;
+  width:4px;
+  background:var(--gold);
+  border-radius:0 3px 3px 0;
+}
+/* ribbon bookmark shape on active tab */
+.tab-btn.active::after{
+  content:"";
+  position:absolute;
+  right:14px;
+  top:50%;
+  transform:translateY(-50%);
+  width:7px;height:7px;
+  background:var(--burgundy);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+}
+
+.sidebar-footer{
+  padding:14px 20px 0;
+  border-top:1px solid rgba(255,255,255,0.08);
+  margin-top:8px;
+}
+.mini-stat{
+  display:flex;justify-content:space-between;
+  font-size:11px;color:var(--text-muted-on-ink);
+  margin-bottom:6px;
+}
+.mini-stat b{color:var(--text-on-ink);font-weight:600;}
+.status-dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--success);margin-right:6px;
+}
+
+/* ---------- Main ---------- */
+#main{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  background:var(--paper);
+  background-image: radial-gradient(ellipse at top left, rgba(0,0,0,0.03), transparent 60%);
+  min-width:0;
+}
+#topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 28px;
+  border-bottom:1px solid var(--paper-line);
+  flex:0 0 auto;
+  background:linear-gradient(180deg, rgba(255,255,255,0.5), transparent);
+}
+#topbar h2{
+  font-family:var(--serif);
+  font-size:22px;
+  margin:0;
+  color:var(--text-on-paper);
+}
+#topbar .sub{font-size:12.5px;color:var(--text-muted-on-paper);margin-top:2px;}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+
+#view{
+  flex:1;
+  overflow-y:auto;
+  padding:26px 28px 60px;
+}
+
+/* ---------- Buttons ---------- */
+.btn{
+  border:1px solid var(--paper-line);
+  background:#fff;
+  color:var(--text-on-paper);
+  padding:8px 14px;
+  border-radius:7px;
+  font-size:13px;
+  font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;
+  transition: transform .1s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.btn:hover{border-color:var(--gold);box-shadow:0 2px 8px rgba(122,46,46,0.08);}
+.btn:active{transform:translateY(1px);}
+.btn-primary{
+  background:var(--burgundy);
+  border-color:var(--burgundy);
+  color:#fff;
+}
+.btn-primary:hover{background:var(--burgundy-light);border-color:var(--burgundy-light);}
+.btn-ghost{
+  background:transparent;border-color:transparent;color:var(--text-muted-on-paper);
+}
+.btn-ghost:hover{background:var(--paper-dim);border-color:var(--paper-line);}
+.btn-danger{color:var(--danger);}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px;}
+.btn:focus-visible, .tab-btn:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible{
+  outline:2px solid var(--gold);outline-offset:2px;
+}
+
+/* ---------- Cards / panels ---------- */
+.card{
+  background:#fff;
+  border:1px solid var(--paper-line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+}
+.grid{display:grid;gap:16px;}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+@media (max-width:900px){.grid-3{grid-template-columns:1fr 1fr;} .grid-2{grid-template-columns:1fr;}}
+@media (max-width:640px){.grid-3{grid-template-columns:1fr;}}
+
+.section-title{
+  font-family:var(--serif);
+  font-size:15px;
+  color:var(--text-on-paper);
+  margin:0 0 12px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title .eyebrow{
+  font-family:var(--sans);
+  font-size:10.5px;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--gold);
+  font-weight:700;
+}
+
+/* ---------- Dashboard ---------- */
+.stat-card{
+  background:#fff;border:1px solid var(--paper-line);border-radius:var(--radius);
+  padding:18px 20px;
+}
+.stat-num{
+  font-family:var(--serif);font-size:32px;font-weight:700;color:var(--text-on-paper);line-height:1;
+}
+.stat-label{font-size:12px;color:var(--text-muted-on-paper);margin-top:6px;letter-spacing:0.02em;}
+.goal-ring-wrap{display:flex;align-items:center;gap:16px;}
+.bars{display:flex;align-items:flex-end;gap:6px;height:70px;margin-top:10px;}
+.bar{
+  flex:1;background:var(--paper-dim);border-radius:3px 3px 0 0;position:relative;min-height:3px;
+  transition:height .4s ease;
+}
+.bar.today{background:var(--gold);}
+.bar-label{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:9px;color:var(--text-muted-on-paper);}
+
+/* ---------- Manuscript ---------- */
+.ms-layout{display:flex;gap:0;height:calc(100vh - 150px);border:1px solid var(--paper-line);border-radius:var(--radius);overflow:hidden;background:#fff;}
+.ms-list{width:270px;flex:0 0 270px;border-right:1px solid var(--paper-line);overflow-y:auto;background:var(--paper-dim);}
+.ms-chapter{border-bottom:1px solid var(--paper-line);}
+.ms-chapter-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;font-size:12.5px;font-weight:700;color:var(--text-on-paper);
+  background:rgba(122,46,46,0.05);
+}
+.ms-chapter-head input{
+  border:none;background:transparent;font-weight:700;font-size:12.5px;color:var(--text-on-paper);width:100%;
+  font-family:var(--sans);
+}
+.ms-scene{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:9px 14px 9px 24px;font-size:13px;color:var(--text-on-paper);
+  border-top:1px solid rgba(0,0,0,0.04);
+}
+.ms-scene:hover{background:rgba(184,147,74,0.08);}
+.ms-scene.active{background:rgba(184,147,74,0.18);font-weight:600;}
+.ms-scene-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}
+.ms-scene-count{font-size:10.5px;color:var(--text-muted-on-paper);flex:0 0 auto;}
+.icon-btn{
+  background:transparent;border:none;color:var(--text-muted-on-paper);padding:2px 4px;border-radius:4px;font-size:12px;
+}
+.icon-btn:hover{color:var(--burgundy);background:rgba(0,0,0,0.05);}
+.ms-add{
+  width:100%;padding:10px 14px;text-align:left;font-size:12.5px;color:var(--gold);
+  background:transparent;border:none;font-weight:700;
+}
+.ms-add:hover{background:rgba(184,147,74,0.08);}
+
+.ms-editor{flex:1;display:flex;flex-direction:column;min-width:0;}
+.ms-editor-head{
+  padding:14px 26px;border-bottom:1px solid var(--paper-line);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.ms-editor-head input{
+  border:none;background:transparent;font-family:var(--serif);font-size:19px;font-weight:700;
+  color:var(--text-on-paper);width:100%;
+}
+.ms-editor-meta{font-size:11.5px;color:var(--text-muted-on-paper);white-space:nowrap;}
+.ms-editor textarea{
+  flex:1;border:none;resize:none;padding:30px 40px;
+  font-family:var(--serif);font-size:16.5px;line-height:1.85;color:#2a2620;
+  background:
+    repeating-linear-gradient(#fff 0px, #fff 31px, rgba(122,46,46,0.06) 32px);
+  outline:none;
+}
+.ms-empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--text-muted-on-paper);}
+.ms-empty svg{width:40px;height:40px;opacity:0.4;}
+
+/* ---------- Master-detail (Characters / World) ---------- */
+.md-layout{display:grid;grid-template-columns:280px 1fr;gap:18px;}
+@media (max-width:800px){.md-layout{grid-template-columns:1fr;}}
+.md-list{display:flex;flex-direction:column;gap:8px;}
+.md-item{
+  background:#fff;border:1px solid var(--paper-line);border-radius:8px;padding:11px 14px;
+  cursor:pointer;transition:border-color .15s ease;
+}
+.md-item:hover{border-color:var(--gold);}
+.md-item.active{border-color:var(--burgundy);box-shadow:0 0 0 1px var(--burgundy);}
+.md-item-title{font-weight:700;font-size:13.5px;}
+.md-item-sub{font-size:11px;color:var(--text-muted-on-paper);margin-top:2px;}
+.field{margin-bottom:14px;}
+.field label{
+  display:block;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--gold);font-weight:700;margin-bottom:5px;
+}
+.field input, .field textarea, .field select{
+  width:100%;border:1px solid var(--paper-line);border-radius:7px;padding:9px 11px;
+  font-size:14px;color:var(--text-on-paper);background:var(--paper);
+}
+.field textarea{min-height:70px;resize:vertical;line-height:1.6;}
+.field input:focus, .field textarea:focus, .field select:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold);}
+
+/* ---------- Outline ---------- */
+.beat{background:#fff;border:1px solid var(--paper-line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;}
+.beat-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px;}
+.beat-head h4{font-family:var(--serif);font-size:15px;margin:0;color:var(--text-on-paper);}
+.beat-hint{font-size:11.5px;color:var(--text-muted-on-paper);font-style:italic;}
+.beat textarea{width:100%;border:1px solid var(--paper-line);border-radius:7px;padding:10px 12px;min-height:64px;font-size:13.5px;line-height:1.6;background:var(--paper);}
+
+/* ---------- Prompts ---------- */
+.prompt-card{
+  background:#fff;border:1px solid var(--paper-line);border-radius:var(--radius);
+  padding:34px;text-align:center;max-width:620px;margin:0 auto;
+}
+.prompt-text{font-family:var(--serif);font-size:20px;line-height:1.5;color:var(--text-on-paper);margin-bottom:20px;}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:22px;}
+.chip{
+  border:1px solid var(--paper-line);background:var(--paper-dim);color:var(--text-muted-on-paper);
+  padding:6px 14px;border-radius:99px;font-size:12px;font-weight:600;
+}
+.chip.active{background:var(--burgundy);border-color:var(--burgundy);color:#fff;}
+.saved-prompts{max-width:620px;margin:24px auto 0;}
+.saved-prompt-item{
+  background:#fff;border:1px solid var(--paper-line);border-radius:8px;padding:10px 14px;
+  font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center;
+}
+
+/* ---------- Focus ---------- */
+.focus-wrap{display:flex;flex-direction:column;align-items:center;gap:22px;padding-top:10px;}
+.timer-ring-wrap{position:relative;width:220px;height:220px;}
+.timer-display{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.timer-time{font-family:var(--serif);font-size:44px;font-weight:700;color:var(--text-on-paper);}
+.timer-mode{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted-on-paper);margin-top:4px;}
+.focus-controls{display:flex;gap:10px;}
+.focus-log{max-width:420px;width:100%;}
+.log-row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0;border-bottom:1px solid var(--paper-line);}
+
+/* ---------- Empty states ---------- */
+.empty-state{
+  text-align:center;padding:50px 20px;color:var(--text-muted-on-paper);
+}
+.empty-state svg{width:38px;height:38px;opacity:0.35;margin-bottom:10px;}
+.empty-state p{font-size:13.5px;margin:4px 0;}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.3);opacity:0;pointer-events:none;transition:all .25s ease;z-index:100;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ---------- Install banner ---------- */
+#install-banner{
+  display:none;align-items:center;gap:12px;
+  background:var(--paper-dim);border:1px solid var(--paper-line);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--text-on-paper);
+}
+#install-banner.show{display:flex;}
+
+/* scrollbars */
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.15);border-radius:6px;}
+#sidebar ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);}
+
+/* mobile */
+#mobile-toggle{display:none;}
+@media (max-width:760px){
+  #sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s ease;}
+  #sidebar.open{transform:translateX(0);}
+  #mobile-toggle{display:flex;}
+  .ms-layout{flex-direction:column;height:auto;}
+  .ms-list{width:100%;flex:none;max-height:220px;}
+  .ms-editor textarea{padding:20px;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg class="brand-quill" viewBox="0 0 24 24" fill="none"><path d="M12 2 L17 10 L12 21 L7 10 Z" fill="currentColor"/><line x1="12" y1="4" x2="12" y2="19" stroke="#1b1f2b" stroke-width="1"/></svg>
+        <h1>Inkwell</h1>
+      </div>
+      <div class="brand-sub">Writing Studio</div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab-btn active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</button>
+      <button class="tab-btn" data-view="manuscript"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h11l5 5v11H4z"/><path d="M15 4v5h5"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Manuscript</button>
+      <button class="tab-btn" data-view="outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/></svg>Outline</button>
+      <button class="tab-btn" data-view="characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M5 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/></svg>Characters</button>
+      <button class="tab-btn" data-view="world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>World</button>
+      <button class="tab-btn" data-view="prompts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6v.5h5.4v-.5c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3z"/><line x1="9.5" y1="19" x2="14.5" y2="19"/><line x1="10.2" y1="21.5" x2="13.8" y2="21.5"/></svg>Prompts</button>
+      <button class="tab-btn" data-view="focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Focus Timer</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="mini-stat"><span><span class="status-dot"></span>Storage</span><b>On this device</b></div>
+      <div class="mini-stat"><span>Total words</span><b id="sb-total-words">0</b></div>
+      <button class="btn btn-ghost btn-sm" id="export-btn" style="width:100%;justify-content:center;margin-top:8px;">Export project (.json)</button>
+      <button class="btn btn-ghost btn-sm" id="import-btn" style="width:100%;justify-content:center;margin-top:6px;">Import project</button>
+      <input type="file" id="import-file" accept="application/json" style="display:none;">
+    </div>
+  </aside>
+
+  <main id="main">
+    <header id="topbar">
+      <div>
+        <button id="mobile-toggle" class="btn btn-ghost btn-sm" style="margin-bottom:6px;">☰ Menu</button>
+        <h2 id="topbar-title">Dashboard</h2>
+        <div class="sub" id="topbar-sub">Your novel, at a glance.</div>
+      </div>
+      <div class="topbar-actions">
+        <input class="field" id="project-title" value="Untitled Novel" style="border:1px solid var(--paper-line);border-radius:7px;padding:8px 12px;font-family:var(--serif);font-weight:700;font-size:14px;background:#fff;width:200px;" title="Project title">
+      </div>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================= DATA LAYER ============================= */
+const STORAGE_KEY = "inkwell:project:v1";
+
+function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+function todayStr(d){ d = d || new Date(); return d.toISOString().slice(0,10); }
+
+function defaultProject(){
+  return {
+    meta: { title: "Untitled Novel", genre: "fantasy", dailyGoal: 500, createdAt: todayStr() },
+    chapters: [
+      { id: uid(), title: "Chapter 1", scenes: [
+        { id: uid(), title: "Opening scene", content: "" }
+      ]}
+    ],
+    outline: { template: "seven-point", beats: {} },
+    characters: [],
+    world: [],
+    savedPrompts: [],
+    focusLog: [],           // { date, minutes }
+    wordHistory: {},        // { 'YYYY-MM-DD': totalWordsAtEndOfThatDay }
+    selection: { chapterId: null, sceneId: null }
+  };
+}
+
+let project = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultProject();
+    const parsed = JSON.parse(raw);
+    // shallow-merge with defaults to survive schema additions
+    const base = defaultProject();
+    return Object.assign(base, parsed, {
+      meta: Object.assign(base.meta, parsed.meta || {}),
+      outline: Object.assign(base.outline, parsed.outline || {})
+    });
+  }catch(e){
+    console.warn("Could not load saved project, starting fresh.", e);
+    return defaultProject();
+  }
+}
+
+let saveTimer = null;
+function save(immediate){
+  clearTimeout(saveTimer);
+  const doSave = () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+    snapshotWordHistory();
+    setSavedIndicator();
+  };
+  if(immediate) doSave();
+  else saveTimer = setTimeout(doSave, 400);
+}
+
+function setSavedIndicator(){
+  document.getElementById("sb-total-words").textContent = totalWords().toLocaleString();
+}
+
+/* ============================= WORD COUNTING ============================= */
+function countWords(text){
+  if(!text) return 0;
+  const t = text.trim();
+  if(!t) return 0;
+  return t.split(/\s+/).length;
+}
+function totalWords(){
+  let n = 0;
+  project.chapters.forEach(ch => ch.scenes.forEach(sc => n += countWords(sc.content)));
+  return n;
+}
+function snapshotWordHistory(){
+  project.wordHistory[todayStr()] = totalWords();
+}
+function last7Days(){
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    days.push(todayStr(d));
+  }
+  return days;
+}
+function wordsWrittenToday(){
+  const days = last7Days();
+  const todayTotal = project.wordHistory[days[6]] ?? totalWords();
+  const yestTotal = project.wordHistory[days[5]] ?? todayTotal;
+  return Math.max(0, todayTotal - yestTotal);
+}
+function currentStreak(){
+  let streak = 0;
+  for(let i=0;i<365;i++){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const day = todayStr(d);
+    const prevDay = todayStr(new Date(d.getTime()-86400000));
+    const dayTotal = project.wordHistory[day];
+    const prevTotal = project.wordHistory[prevDay];
+    if(dayTotal === undefined) { if(i===0) continue; else break; }
+    const written = dayTotal - (prevTotal ?? dayTotal);
+    if(written > 0) streak++;
+    else if(i===0) continue;
+    else break;
+  }
+  return streak;
+}
+
+/* ============================= TOAST ============================= */
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
+}
+
+/* ============================= NAV ============================= */
+const views = ["dashboard","manuscript","outline","characters","world","prompts","focus"];
+const titles = {
+  dashboard:["Dashboard","Your novel, at a glance."],
+  manuscript:["Manuscript","Draft your chapters and scenes."],
+  outline:["Outline","Map the shape of your story before you write it."],
+  characters:["Characters","Build people worth following."],
+  world:["World","Places, factions, systems, and lore."],
+  prompts:["Prompts","Never stare at a blank page again."],
+  focus:["Focus Timer","Protect your writing time."]
+};
+let currentView = "dashboard";
+
+function setView(v){
+  currentView = v;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.view===v));
+  document.getElementById("topbar-title").textContent = titles[v][0];
+  document.getElementById("topbar-sub").textContent = titles[v][1];
+  render();
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+document.getElementById("tabs").addEventListener("click", e=>{
+  const btn = e.target.closest(".tab-btn");
+  if(btn) setView(btn.dataset.view);
+});
+document.getElementById("mobile-toggle").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+document.getElementById("project-title").value = project.meta.title;
+document.getElementById("project-title").addEventListener("input", e=>{
+  project.meta.title = e.target.value || "Untitled Novel";
+  save();
+});
+
+/* ============================= RENDER DISPATCH ============================= */
+function render(){
+  const view = document.getElementById("view");
+  view.innerHTML = "";
+  const renderer = {
+    dashboard: renderDashboard,
+    manuscript: renderManuscript,
+    outline: renderOutline,
+    characters: renderCharacters,
+    world: renderWorld,
+    prompts: renderPrompts,
+    focus: renderFocus
+  }[currentView];
+  renderer(view);
+  document.getElementById("sb-total-words").textContent = totalWords().toLocaleString();
+}
+
+function el(tag, attrs, children){
+  const node = document.createElement(tag);
+  attrs = attrs || {};
+  Object.keys(attrs).forEach(k=>{
+    if(k === "class") node.className = attrs[k];
+    else if(k === "html") node.innerHTML = attrs[k];
+    else if(k.startsWith("on") && typeof attrs[k]==="function") node.addEventListener(k.slice(2), attrs[k]);
+    else node.setAttribute(k, attrs[k]);
+  });
+  (children||[]).forEach(c=>{
+    if(c===null||c===undefined) return;
+    node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  });
+  return node;
+}
+
+/* ============================= DASHBOARD ============================= */
+function renderDashboard(root){
+  snapshotWordHistory();
+  const total = totalWords();
+  const today = wordsWrittenToday();
+  const streak = currentStreak();
+  const goal = project.meta.dailyGoal || 500;
+  const pct = Math.min(100, Math.round((today/goal)*100));
+
+  const wrap = el("div");
+
+  // stat row
+  const grid = el("div", {class:"grid grid-3", style:"margin-bottom:18px;"});
+  grid.appendChild(statCard("Total words", total.toLocaleString(), "Across the whole manuscript"));
+  grid.appendChild(statCard("Written today", today.toLocaleString(), `Goal: ${goal.toLocaleString()} words/day`));
+  grid.appendChild(statCard("Day streak", streak + (streak===1?" day":" days"), "Consecutive days you've made progress"));
+  wrap.appendChild(grid);
+
+  const grid2 = el("div", {class:"grid grid-2"});
+
+  // goal ring card
+  const ringCard = el("div", {class:"stat-card"});
+  ringCard.appendChild(el("div", {class:"section-title"}, [el("span",{class:"eyebrow"},["Today"]), "Daily goal"]));
+  const ringWrap = el("div", {class:"goal-ring-wrap"});
+  ringWrap.appendChild(makeRing(pct));
+  const ringText = el("div");
+  ringText.appendChild(el("div", {style:"font-family:var(--serif);font-size:20px;font-weight:700;"}, [`${today} / ${goal} words`]));
+  ringText.appendChild(el("div", {style:"font-size:12px;color:var(--text-muted-on-paper);margin-top:4px;"}, [pct>=100 ? "Goal reached — nice work." : `${Math.max(0,goal-today)} words to go.`]));
+  const goalRow = el("div", {style:"margin-top:12px;display:flex;align-items:center;gap:8px;"});
+  goalRow.appendChild(el("label", {style:"font-size:11px;color:var(--text-muted-on-paper);"}, ["Adjust goal:"]));
+  const goalInput = el("input", {type:"number", min:"50", step:"50", value:goal, style:"width:80px;border:1px solid var(--paper-line);border-radius:6px;padding:4px 8px;font-size:12px;"});
+  goalInput.addEventListener("change", e=>{
+    project.meta.dailyGoal = Math.max(50, parseInt(e.target.value)||500);
+    save(); render();
+  });
+  goalRow.appendChild(goalInput);
+  ringText.appendChild(goalRow);
+  ringWrap.appendChild(ringText);
+  ringCard.appendChild(ringWrap);
+  grid2.appendChild(ringCard);
+
+  // last 7 days chart
+  const barsCard = el("div", {class:"stat-card"});
+  barsCard.appendChild(el("div", {class:"section-title"}, [el("span",{class:"eyebrow"},["This week"]), "Last 7 days"]));
+  const days = last7Days();
+  const dayCounts = days.map((d,i)=>{
+    const t = project.wordHistory[d] ?? (i===days.length-1? total : undefined);
+    const prev = project.wordHistory[days[i-1]] ?? t;
+    if(t===undefined) return 0;
+    return Math.max(0, t-(prev??t));
+  });
+  const max = Math.max(1, ...dayCounts, goal);
+  const barsEl = el("div", {class:"bars", style:"position:relative;margin-bottom:22px;"});
+  days.forEach((d,i)=>{
+    const h = Math.max(3, Math.round((dayCounts[i]/max)*70));
+    const label = new Date(d+"T00:00:00").toLocaleDateString(undefined,{weekday:"short"}).slice(0,2);
+    const bar = el("div", {class:"bar" + (i===days.length-1?" today":""), style:`height:${h}px;`});
+    bar.title = `${d}: ${dayCounts[i]} words`;
+    bar.appendChild(el("span", {class:"bar-label"}, [label]));
+    barsEl.appendChild(bar);
+  });
+  barsCard.appendChild(barsEl);
+  grid2.appendChild(barsCard);
+
+  wrap.appendChild(grid2);
+
+  // quick links
+  const quick = el("div", {class:"card", style:"margin-top:18px;"});
+  quick.appendChild(el("div", {class:"section-title"}, [el("span",{class:"eyebrow"},["Jump in"]), "Pick up where you left off"]));
+  const row = el("div", {style:"display:flex;gap:10px;flex-wrap:wrap;"});
+  row.appendChild(el("button", {class:"btn btn-primary", onclick:()=>setView("manuscript")}, ["Continue writing →"]));
+  row.appendChild(el("button", {class:"btn", onclick:()=>setView("outline")}, ["Review outline"]));
+  row.appendChild(el("button", {class:"btn", onclick:()=>setView("prompts")}, ["Get unstuck"]));
+  quick.appendChild(row);
+  wrap.appendChild(quick);
+
+  root.appendChild(wrap);
+}
+
+function statCard(label, value, sub){
+  return el("div", {class:"stat-card"}, [
+    el("div", {class:"stat-num"}, [String(value)]),
+    el("div", {class:"stat-label"}, [label + (sub? " · "+sub : "")])
+  ]);
+}
+
+function makeRing(pct){
+  const size=90, stroke=9, r=(size-stroke)/2, c=2*Math.PI*r;
+  const offset = c - (Math.min(100,pct)/100)*c;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS,"svg");
+  svg.setAttribute("width",size); svg.setAttribute("height",size); svg.setAttribute("viewBox",`0 0 ${size} ${size}`);
+  const bg = document.createElementNS(svgNS,"circle");
+  bg.setAttribute("cx",size/2); bg.setAttribute("cy",size/2); bg.setAttribute("r",r);
+  bg.setAttribute("fill","none"); bg.setAttribute("stroke","var(--paper-dim)"); bg.setAttribute("stroke-width",stroke);
+  const fg = document.createElementNS(svgNS,"circle");
+  fg.setAttribute("cx",size/2); fg.setAttribute("cy",size/2); fg.setAttribute("r",r);
+  fg.setAttribute("fill","none"); fg.setAttribute("stroke", pct>=100 ? "var(--success)":"var(--burgundy)");
+  fg.setAttribute("stroke-width",stroke); fg.setAttribute("stroke-linecap","round");
+  fg.setAttribute("stroke-dasharray",c); fg.setAttribute("stroke-dashoffset",offset);
+  fg.setAttribute("transform",`rotate(-90 ${size/2} ${size/2})`);
+  svg.appendChild(bg); svg.appendChild(fg);
+  return svg;
+}
+
+/* ============================= MANUSCRIPT ============================= */
+function findScene(chapterId, sceneId){
+  const ch = project.chapters.find(c=>c.id===chapterId);
+  if(!ch) return {ch:null, sc:null};
+  const sc = ch.scenes.find(s=>s.id===sceneId);
+  return {ch, sc};
+}
+
+function renderManuscript(root){
+  if(!project.selection.chapterId && project.chapters[0]){
+    project.selection.chapterId = project.chapters[0].id;
+    project.selection.sceneId = project.chapters[0].scenes[0] ? project.chapters[0].scenes[0].id : null;
+  }
+  const layout = el("div", {class:"ms-layout"});
+
+  // LIST
+  const list = el("div", {class:"ms-list"});
+  project.chapters.forEach(ch=>{
+    const chapterEl = el("div", {class:"ms-chapter"});
+    const head = el("div", {class:"ms-chapter-head"});
+    const titleInput = el("input", {value:ch.title});
+    titleInput.addEventListener("input", e=>{ ch.title = e.target.value; save(); refreshTopbarCounts(); });
+    head.appendChild(titleInput);
+    const headBtns = el("div", {style:"display:flex;gap:2px;flex:0 0 auto;"});
+    headBtns.appendChild(el("button",{class:"icon-btn", title:"Add scene", onclick:()=>{
+      const sc = {id:uid(), title:"New scene", content:""};
+      ch.scenes.push(sc);
+      project.selection.chapterId = ch.id; project.selection.sceneId = sc.id;
+      save(); render();
+    }},["＋"]));
+    headBtns.appendChild(el("button",{class:"icon-btn", title:"Delete chapter", onclick:()=>{
+      if(project.chapters.length===1){ toast("You need at least one chapter."); return; }
+      if(!confirm(`Delete "${ch.title}" and all its scenes?`)) return;
+      project.chapters = project.chapters.filter(c=>c.id!==ch.id);
+      project.selection = {chapterId:project.chapters[0].id, sceneId:project.chapters[0].scenes[0]?.id||null};
+      save(); render();
+    }},["✕"]));
+    head.appendChild(headBtns);
+    chapterEl.appendChild(head);
+
+    ch.scenes.forEach(sc=>{
+      const active = project.selection.chapterId===ch.id && project.selection.sceneId===sc.id;
+      const row = el("div", {class:"ms-scene" + (active?" active":"")});
+      const t = el("span", {class:"ms-scene-title", onclick:()=>{
+        project.selection = {chapterId:ch.id, sceneId:sc.id};
+        save(); render();
+      }}, [sc.title || "Untitled scene"]);
+      row.appendChild(t);
+      row.appendChild(el("span",{class:"ms-scene-count"},[String(countWords(sc.content))]));
+      row.appendChild(el("button",{class:"icon-btn", title:"Delete scene", onclick:(e)=>{
+        e.stopPropagation();
+        if(ch.scenes.length===1){ toast("A chapter needs at least one scene."); return; }
+        if(!confirm(`Delete scene "${sc.title}"?`)) return;
+        ch.scenes = ch.scenes.filter(s=>s.id!==sc.id);
+        if(project.selection.sceneId===sc.id){ project.selection.sceneId = ch.scenes[0].id; }
+        save(); render();
+      }},["✕"]));
+      chapterEl.appendChild(row);
+    });
+    list.appendChild(chapterEl);
+  });
+  list.appendChild(el("button",{class:"ms-add", onclick:()=>{
+    const sc = {id:uid(), title:"New scene", content:""};
+    const ch = {id:uid(), title:`Chapter ${project.chapters.length+1}`, scenes:[sc]};
+    project.chapters.push(ch);
+    project.selection = {chapterId:ch.id, sceneId:sc.id};
+    save(); render();
+  }},["＋ New chapter"]));
+  layout.appendChild(list);
+
+  // EDITOR
+  const {ch, sc} = findScene(project.selection.chapterId, project.selection.sceneId);
+  const editor = el("div", {class:"ms-editor"});
+  if(!sc){
+    editor.appendChild(el("div",{class:"ms-empty"},[
+      el("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.5"},[]),
+      el("p",{},["Select or create a scene to start writing."])
+    ]));
+  }else{
+    const head = el("div", {class:"ms-editor-head"});
+    const titleInput = el("input", {value:sc.title, placeholder:"Scene title"});
+    titleInput.addEventListener("input", e=>{ sc.title = e.target.value; save(); refreshMsListLabels(); });
+    head.appendChild(titleInput);
+    const meta = el("div", {class:"ms-editor-meta"});
+    head.appendChild(meta);
+    editor.appendChild(head);
+
+    const textarea = el("textarea", {placeholder:"Once upon a time...", spellcheck:"true"});
+    textarea.value = sc.content || "";
+    const updateMeta = ()=>{ meta.textContent = countWords(textarea.value).toLocaleString() + " words"; };
+    updateMeta();
+    textarea.addEventListener("input", ()=>{
+      sc.content = textarea.value;
+      updateMeta();
+      save();
+      document.getElementById("sb-total-words").textContent = totalWords().toLocaleString();
+    });
+    editor.appendChild(textarea);
+  }
+  layout.appendChild(editor);
+
+  root.appendChild(layout);
+
+  // export manuscript button
+  const exportRow = el("div", {style:"margin-top:14px;display:flex;gap:8px;"});
+  exportRow.appendChild(el("button",{class:"btn btn-sm", onclick:exportManuscriptText},["Export manuscript as .txt"]));
+  root.appendChild(exportRow);
+}
+
+function refreshMsListLabels(){ if(currentView==="manuscript") render(); }
+function refreshTopbarCounts(){ document.getElementById("sb-total-words").textContent = totalWords().toLocaleString(); }
+
+function exportManuscriptText(){
+  let out = `${project.meta.title}\n${"=".repeat(project.meta.title.length)}\n\n`;
+  project.chapters.forEach((ch,i)=>{
+    out += `\n\n${ch.title}\n${"-".repeat(ch.title.length)}\n\n`;
+    ch.scenes.forEach(sc=>{
+      out += (sc.content||"").trim() + "\n\n";
+    });
+  });
+  downloadFile(`${slug(project.meta.title)}.txt`, out, "text/plain");
+  toast("Manuscript exported.");
+}
+
+/* ============================= OUTLINE ============================= */
+const OUTLINE_TEMPLATES = {
+  "seven-point": {
+    name: "Seven-Point Story Structure",
+    beats: [
+      {key:"hook", label:"Hook", hint:"Where does the character start — and what's wrong with that place?"},
+      {key:"plot-turn-1", label:"Plot Turn 1", hint:"The event that sets the real story in motion."},
+      {key:"pinch-1", label:"Pinch Point 1", hint:"Pressure or antagonist force pushes the character forward."},
+      {key:"midpoint", label:"Midpoint", hint:"The character shifts from reacting to acting."},
+      {key:"pinch-2", label:"Pinch Point 2", hint:"Pressure ramps up; things look worst here."},
+      {key:"plot-turn-2", label:"Plot Turn 2", hint:"The character gets the final piece needed to win."},
+      {key:"resolution", label:"Resolution", hint:"The character arrives at who they've become."}
+    ]
+  },
+  "three-act": {
+    name: "Three-Act Structure",
+    beats: [
+      {key:"setup", label:"Act I — Setup", hint:"Ordinary world, inciting incident, first commitment to the journey."},
+      {key:"confrontation", label:"Act II — Confrontation", hint:"Rising obstacles, midpoint shift, low point / all-is-lost."},
+      {key:"resolution3", label:"Act III — Resolution", hint:"Climax, final confrontation, new equilibrium."}
+    ]
+  },
+  "snowflake": {
+    name: "Snowflake Method (summary levels)",
+    beats: [
+      {key:"one-sentence", label:"One-sentence summary", hint:"The whole novel in a single line."},
+      {key:"one-paragraph", label:"One-paragraph summary", hint:"Setup, three disasters, ending — about 5 sentences."},
+      {key:"characters", label:"Character summaries", hint:"One paragraph per major character: goal, conflict, epiphany."},
+      {key:"one-page", label:"One-page summary", hint:"Expand the paragraph into a page — one paragraph per major plot beat."}
+    ]
+  }
+};
+
+function renderOutline(root){
+  const wrap = el("div");
+  const tplRow = el("div", {class:"chip-row", style:"justify-content:flex-start;margin-bottom:18px;"});
+  Object.keys(OUTLINE_TEMPLATES).forEach(key=>{
+    const chip = el("button", {class:"chip" + (project.outline.template===key?" active":"")}, [OUTLINE_TEMPLATES[key].name]);
+    chip.addEventListener("click", ()=>{ project.outline.template = key; save(); render(); });
+    tplRow.appendChild(chip);
+  });
+  wrap.appendChild(tplRow);
+
+  const tpl = OUTLINE_TEMPLATES[project.outline.template] || OUTLINE_TEMPLATES["seven-point"];
+  if(!project.outline.beats) project.outline.beats = {};
+  tpl.beats.forEach(b=>{
+    const card = el("div", {class:"beat"});
+    card.appendChild(el("div",{class:"beat-head"},[
+      el("h4",{},[b.label]),
+      el("span",{class:"beat-hint"},[b.hint])
+    ]));
+    const ta = el("textarea", {placeholder:"Write this beat for your story..."});
+    ta.value = project.outline.beats[b.key] || "";
+    ta.addEventListener("input", e=>{ project.outline.beats[b.key] = e.target.value; save(); });
+    card.appendChild(ta);
+    wrap.appendChild(card);
+  });
+  root.appendChild(wrap);
+}
+
+/* ============================= CHARACTERS ============================= */
+function renderCharacters(root){
+  renderMasterDetail(root, {
+    items: project.characters,
+    selKey: "selectedCharacterId",
+    itemLabel: (c)=>c.name || "Unnamed character",
+    itemSub: (c)=>c.role || "No role set",
+    newItem: ()=>({id:uid(), name:"New character", role:"", want:"", conflict:"", arc:"", notes:""}),
+    emptyIcon: `<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>`,
+    emptyText: "No characters yet. Add your protagonist to get started.",
+    fields: [
+      {key:"name", label:"Name", type:"text"},
+      {key:"role", label:"Role", type:"text", placeholder:"Protagonist, antagonist, mentor..."},
+      {key:"want", label:"Want (external goal)", type:"textarea"},
+      {key:"conflict", label:"Conflict / flaw", type:"textarea"},
+      {key:"arc", label:"Arc", type:"textarea", placeholder:"How do they change?"},
+      {key:"notes", label:"Notes", type:"textarea"}
+    ]
+  });
+}
+
+/* ============================= WORLD ============================= */
+function renderWorld(root){
+  renderMasterDetail(root, {
+    items: project.world,
+    selKey: "selectedWorldId",
+    itemLabel: (w)=>w.name || "Unnamed entry",
+    itemSub: (w)=>w.category || "Uncategorized",
+    newItem: ()=>({id:uid(), name:"New entry", category:"Location", notes:""}),
+    emptyIcon: `<circle cx="12" cy="12" r="9"/>`,
+    emptyText: "No world entries yet. Add a location, faction, or system.",
+    fields: [
+      {key:"name", label:"Name", type:"text"},
+      {key:"category", label:"Category", type:"select", options:["Location","Faction","Magic / Tech System","Culture","Item","Event","Other"]},
+      {key:"notes", label:"Notes", type:"textarea", placeholder:"History, rules, sensory details..."}
+    ]
+  });
+}
+
+let selectedCharacterId = null;
+let selectedWorldId = null;
+
+function renderMasterDetail(root, cfg){
+  const selKeyStore = cfg.selKey === "selectedCharacterId" ? "selectedCharacterId" : "selectedWorldId";
+  let selId = selKeyStore==="selectedCharacterId" ? selectedCharacterId : selectedWorldId;
+  if(!selId && cfg.items.length) selId = cfg.items[0].id;
+
+  const layout = el("div", {class:"md-layout"});
+  const listCol = el("div");
+  const addBtn = el("button", {class:"btn btn-primary btn-sm", style:"width:100%;justify-content:center;margin-bottom:10px;"}, ["＋ Add new"]);
+  addBtn.addEventListener("click", ()=>{
+    const item = cfg.newItem();
+    cfg.items.push(item);
+    setSel(item.id);
+    save(); render();
+  });
+  listCol.appendChild(addBtn);
+
+  const list = el("div", {class:"md-list"});
+  if(cfg.items.length===0){
+    list.appendChild(el("div",{class:"empty-state"},[
+      svgIcon(cfg.emptyIcon),
+      el("p",{},[cfg.emptyText])
+    ]));
+  }
+  cfg.items.forEach(item=>{
+    const row = el("div", {class:"md-item"+(item.id===selId?" active":"")});
+    row.appendChild(el("div",{class:"md-item-title"},[cfg.itemLabel(item)]));
+    row.appendChild(el("div",{class:"md-item-sub"},[cfg.itemSub(item)]));
+    row.addEventListener("click", ()=>{ setSel(item.id); render(); });
+    list.appendChild(row);
+  });
+  listCol.appendChild(list);
+  layout.appendChild(listCol);
+
+  function setSel(id){
+    if(selKeyStore==="selectedCharacterId") selectedCharacterId = id;
+    else selectedWorldId = id;
+  }
+
+  const detail = el("div", {class:"card"});
+  const item = cfg.items.find(i=>i.id===selId);
+  if(!item){
+    detail.appendChild(el("div",{class:"empty-state"},[svgIcon(cfg.emptyIcon), el("p",{},["Select an entry, or add a new one."])]));
+  }else{
+    const topRow = el("div", {style:"display:flex;justify-content:flex-end;margin-bottom:8px;"});
+    topRow.appendChild(el("button",{class:"btn btn-ghost btn-sm btn-danger", onclick:()=>{
+      if(!confirm(`Delete "${cfg.itemLabel(item)}"?`)) return;
+      const idx = cfg.items.findIndex(i=>i.id===item.id);
+      cfg.items.splice(idx,1);
+      setSel(cfg.items[0] ? cfg.items[0].id : null);
+      save(); render();
+    }},["Delete"]));
+    detail.appendChild(topRow);
+
+    cfg.fields.forEach(f=>{
+      const field = el("div", {class:"field"});
+      field.appendChild(el("label",{},[f.label]));
+      let input;
+      if(f.type==="textarea"){
+        input = el("textarea", {placeholder:f.placeholder||""});
+        input.value = item[f.key] || "";
+      } else if(f.type==="select"){
+        input = el("select", {});
+        f.options.forEach(o=> input.appendChild(el("option",{value:o, ...(item[f.key]===o?{selected:"selected"}:{})},[o])) );
+        input.value = item[f.key] || f.options[0];
+      } else {
+        input = el("input", {type:"text", placeholder:f.placeholder||""});
+        input.value = item[f.key] || "";
+      }
+      input.addEventListener("input", e=>{ item[f.key] = e.target.value; save(); syncSidebarAndList(); });
+      field.appendChild(input);
+      detail.appendChild(field);
+    });
+  }
+  layout.appendChild(detail);
+  root.appendChild(layout);
+
+  function syncSidebarAndList(){
+    // update just the list labels without losing focus in the textarea being typed in
+    list.querySelectorAll(".md-item").forEach((row,i)=>{
+      const it = cfg.items[i];
+      if(!it) return;
+      row.children[0].textContent = cfg.itemLabel(it);
+      row.children[1].textContent = cfg.itemSub(it);
+    });
+  }
+}
+
+function svgIcon(pathHtml){
+  const svgNS="http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS,"svg");
+  svg.setAttribute("viewBox","0 0 24 24"); svg.setAttribute("fill","none");
+  svg.setAttribute("stroke","currentColor"); svg.setAttribute("stroke-width","1.5");
+  svg.innerHTML = pathHtml;
+  return svg;
+}
+
+/* ============================= PROMPTS ============================= */
+const PROMPT_BANK = {
+  general: [
+    "A character finds a letter addressed to them, written by someone who hasn't been born yet.",
+    "Two rivals are forced to share a single, cramped space for one week.",
+    "Someone discovers their closest ally has been lying about one specific, small thing — for years.",
+    "A character keeps a promise they made as a child, at great personal cost.",
+    "The last honest person in a corrupt town decides whether to stay or run.",
+    "A character has to deliver news they know will end a relationship.",
+    "Someone returns to their hometown for a funeral and finds it exactly the same — which is the problem.",
+    "A minor kindness from years ago turns out to have changed everything."
+  ],
+  fantasy: [
+    "Magic in this world has a cost that no one warns you about until it's too late.",
+    "The chosen one refuses the call — and the story follows who steps up instead.",
+    "A dying god leaves behind one last favor, and it's owed to the wrong person.",
+    "An immortal character has outlived every reason they had for living.",
+    "The map is wrong on purpose, and someone finally finds out why.",
+    "A kingdom's peace was built on a lie one character is about to discover."
+  ],
+  scifi: [
+    "The last message from a lost colony ship arrives forty years after it was sent.",
+    "An AI raised a human child and now has to let them go.",
+    "A character wakes up from cryosleep to find the mission was cancelled decades ago.",
+    "First contact happens, and the aliens are far more bored with us than afraid.",
+    "A memory-editing procedure removes a trauma — and the skill that came with surviving it.",
+    "The terraforming worked. Something else moved in first."
+  ],
+  romance: [
+    "Two characters keep meeting by accident in increasingly public, increasingly embarrassing ways.",
+    "A marriage of convenience starts to feel less convenient and more real.",
+    "Former partners are forced to co-run the business they built together.",
+    "A love letter arrives fifteen years late — and its intended reader has moved on.",
+    "One character is planning to leave town the week they meet someone worth staying for."
+  ],
+  mystery: [
+    "The only witness to a crime is the one person no one will believe.",
+    "A detective realizes the pattern they've been chasing was designed for them to find.",
+    "Every suspect has an alibi — and every alibi is a different kind of lie.",
+    "The victim left behind a message only one specific person could decode.",
+    "A cold case reopens the day the original detective retires."
+  ]
+};
+
+let currentGenre = "general";
+let currentPrompt = PROMPT_BANK.general[0];
+
+function renderPrompts(root){
+  const wrap = el("div");
+  const card = el("div", {class:"prompt-card"});
+  const chips = el("div", {class:"chip-row"});
+  Object.keys(PROMPT_BANK).forEach(g=>{
+    const label = g==="scifi" ? "Sci-Fi" : g[0].toUpperCase()+g.slice(1);
+    const chip = el("button", {class:"chip"+(g===currentGenre?" active":"")}, [label]);
+    chip.addEventListener("click", ()=>{ currentGenre = g; currentPrompt = randomFrom(PROMPT_BANK[g]); render(); });
+    chips.appendChild(chip);
+  });
+  card.appendChild(chips);
+  card.appendChild(el("div", {class:"prompt-text"}, [currentPrompt]));
+  const btnRow = el("div", {style:"display:flex;gap:10px;justify-content:center;"});
+  btnRow.appendChild(el("button",{class:"btn btn-primary", onclick:()=>{
+    currentPrompt = randomFrom(PROMPT_BANK[currentGenre]);
+    render();
+  }},["🎲 New prompt"]));
+  btnRow.appendChild(el("button",{class:"btn", onclick:()=>{
+    if(!project.savedPrompts.includes(currentPrompt)){
+      project.savedPrompts.unshift(currentPrompt);
+      save(); toast("Saved to your idea bank.");
+      render();
+    } else { toast("Already saved."); }
+  }},["★ Save this one"]));
+  card.appendChild(btnRow);
+  wrap.appendChild(card);
+
+  if(project.savedPrompts.length){
+    const saved = el("div", {class:"saved-prompts"});
+    saved.appendChild(el("div",{class:"section-title"},[el("span",{class:"eyebrow"},["Idea bank"]), "Saved prompts"]));
+    project.savedPrompts.forEach((p,i)=>{
+      const row = el("div", {class:"saved-prompt-item"});
+      row.appendChild(el("span",{},[p]));
+      row.appendChild(el("button",{class:"icon-btn", onclick:()=>{
+        project.savedPrompts.splice(i,1); save(); render();
+      }},["✕"]));
+      saved.appendChild(row);
+    });
+    wrap.appendChild(saved);
+  }
+  root.appendChild(wrap);
+}
+function randomFrom(arr){
+  let choice = arr[Math.floor(Math.random()*arr.length)];
+  if(arr.length>1 && choice===currentPrompt) choice = randomFrom(arr);
+  return choice;
+}
+
+/* ============================= FOCUS TIMER ============================= */
+let timerSeconds = 25*60;
+let timerTotal = 25*60;
+let timerMode = "focus"; // focus | break
+let timerRunning = false;
+let timerInterval = null;
+
+function renderFocus(root){
+  const wrap = el("div", {class:"focus-wrap"});
+  const ringWrap = el("div", {class:"timer-ring-wrap"});
+  ringWrap.appendChild(makeTimerRing());
+  const disp = el("div", {class:"timer-display"});
+  disp.appendChild(el("div", {class:"timer-time", id:"timer-time"}, [formatTime(timerSeconds)]));
+  disp.appendChild(el("div", {class:"timer-mode"}, [timerMode==="focus" ? "Focus session" : "Short break"]));
+  ringWrap.appendChild(disp);
+  wrap.appendChild(ringWrap);
+
+  const controls = el("div", {class:"focus-controls"});
+  const startBtn = el("button", {class:"btn btn-primary", id:"timer-startbtn"}, [timerRunning? "Pause" : "Start"]);
+  startBtn.addEventListener("click", toggleTimer);
+  controls.appendChild(startBtn);
+  controls.appendChild(el("button",{class:"btn", onclick:()=>{ resetTimer(); render(); }},["Reset"]));
+  wrap.appendChild(controls);
+
+  const lenRow = el("div", {style:"display:flex;gap:8px;align-items:center;font-size:12px;color:var(--text-muted-on-paper);"});
+  lenRow.appendChild(el("span",{},["Session length:"]));
+  [15,25,45,60].forEach(mins=>{
+    const b = el("button", {class:"chip"+((timerTotal/60===mins)?" active":"")}, [mins+" min"]);
+    b.addEventListener("click", ()=>{
+      if(timerRunning) return;
+      timerTotal = mins*60; timerSeconds = mins*60; render();
+    });
+    lenRow.appendChild(b);
+  });
+  wrap.appendChild(lenRow);
+
+  const log = el("div", {class:"focus-log"});
+  const todayMinutes = (project.focusLog||[]).filter(l=>l.date===todayStr()).reduce((a,b)=>a+b.minutes,0);
+  log.appendChild(el("div",{class:"section-title"},[el("span",{class:"eyebrow"},["Today"]), `${todayMinutes} minutes focused`]));
+  const recent = (project.focusLog||[]).slice(-8).reverse();
+  if(recent.length===0){
+    log.appendChild(el("div",{class:"empty-state"},[el("p",{},["Completed sessions will show up here."])]));
+  } else {
+    recent.forEach(l=>{
+      log.appendChild(el("div",{class:"log-row"},[el("span",{},[l.date]), el("span",{},[l.minutes+" min"])]));
+    });
+  }
+  wrap.appendChild(log);
+
+  root.appendChild(wrap);
+}
+
+function makeTimerRing(){
+  const size=220, stroke=10, r=(size-stroke)/2, c=2*Math.PI*r;
+  const pct = 1 - (timerSeconds/timerTotal);
+  const offset = c - pct*c;
+  const svgNS="http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS,"svg");
+  svg.setAttribute("width",size); svg.setAttribute("height",size); svg.setAttribute("viewBox",`0 0 ${size} ${size}`);
+  const bg = document.createElementNS(svgNS,"circle");
+  bg.setAttribute("cx",size/2); bg.setAttribute("cy",size/2); bg.setAttribute("r",r);
+  bg.setAttribute("fill","none"); bg.setAttribute("stroke","var(--paper-dim)"); bg.setAttribute("stroke-width",stroke);
+  const fg = document.createElementNS(svgNS,"circle");
+  fg.setAttribute("id","timer-ring-fg");
+  fg.setAttribute("cx",size/2); fg.setAttribute("cy",size/2); fg.setAttribute("r",r);
+  fg.setAttribute("fill","none"); fg.setAttribute("stroke", timerMode==="focus" ? "var(--burgundy)":"var(--success)");
+  fg.setAttribute("stroke-width",stroke); fg.setAttribute("stroke-linecap","round");
+  fg.setAttribute("stroke-dasharray",c); fg.setAttribute("stroke-dashoffset",offset);
+  fg.setAttribute("transform",`rotate(-90 ${size/2} ${size/2})`);
+  svg.appendChild(bg); svg.appendChild(fg);
+  return svg;
+}
+function formatTime(s){
+  const m = Math.floor(s/60), sec = s%60;
+  return `${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+}
+function toggleTimer(){
+  timerRunning = !timerRunning;
+  if(timerRunning){
+    timerInterval = setInterval(()=>{
+      timerSeconds--;
+      const t = document.getElementById("timer-time");
+      if(t) t.textContent = formatTime(timerSeconds);
+      const ring = document.getElementById("timer-ring-fg");
+      if(ring){
+        const r = parseFloat(ring.getAttribute("r"));
+        const c = 2*Math.PI*r;
+        const pct = 1-(timerSeconds/timerTotal);
+        ring.setAttribute("stroke-dashoffset", c-pct*c);
+      }
+      if(timerSeconds<=0){
+        clearInterval(timerInterval);
+        timerRunning = false;
+        if(timerMode==="focus"){
+          project.focusLog = project.focusLog || [];
+          project.focusLog.push({date:todayStr(), minutes: Math.round(timerTotal/60)});
+          save();
+          toast("Focus session complete. Nice work.");
+          timerMode = "break"; timerTotal = 5*60; timerSeconds = 5*60;
+        } else {
+          toast("Break's over.");
+          timerMode = "focus"; timerTotal = 25*60; timerSeconds = 25*60;
+        }
+        render();
+      }
+    }, 1000);
+  } else {
+    clearInterval(timerInterval);
+  }
+  if(currentView==="focus"){
+    const btn = document.getElementById("timer-startbtn");
+    if(btn) btn.textContent = timerRunning ? "Pause" : "Start";
+  }
+}
+function resetTimer(){
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = timerTotal;
+}
+
+/* ============================= EXPORT / IMPORT ============================= */
+function slug(s){ return (s||"project").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"") || "project"; }
+function downloadFile(filename, content, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+document.getElementById("export-btn").addEventListener("click", ()=>{
+  downloadFile(`${slug(project.meta.title)}-inkwell-backup.json`, JSON.stringify(project, null, 2), "application/json");
+  toast("Project exported.");
+});
+document.getElementById("import-btn").addEventListener("click", ()=> document.getElementById("import-file").click());
+document.getElementById("import-file").addEventListener("change", (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = evt=>{
+    try{
+      const data = JSON.parse(evt.target.result);
+      if(!confirm("Importing will replace your current project in this browser. Continue?")) return;
+      project = Object.assign(defaultProject(), data);
+      save(true);
+      document.getElementById("project-title").value = project.meta.title;
+      toast("Project imported.");
+      setView("dashboard");
+    }catch(err){
+      toast("That file couldn't be read as an Inkwell project.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ============================= SERVICE WORKER ============================= */
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js").catch(()=>{ /* offline caching unavailable, app still works */ });
+  });
+}
+
+/* ============================= INIT ============================= */
+snapshotWordHistory();
+save(true);
+setView("dashboard");
+
+})();
+</script>
+</body>
+</html>
